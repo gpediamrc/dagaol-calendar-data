@@ -13,6 +13,41 @@ def mock(next_feed=None,current=None):
         raise OSError('missing')
     return fetch
 class Pipeline(unittest.TestCase):
+    def test_ucl_complete_phase_and_identity(self):
+        cfg={**CFG,'id':'uefa-champions-league','kind':'openligadb','code':'ucl','teamLabels':{'1':'레알'}}
+        rows=[]
+        roster=list(range(1,37))
+        for rnd in range(1,9):
+            for pair in range(18):
+                a=roster[pair]; b=roster[-1-pair]
+                rows.append(dict(leagueShortcut='ucl',leagueSeason=2026,matchID=100*rnd+pair,
+                    team1=dict(teamId=a,teamName=f'Team {a}',teamIconUrl='never-publish'),
+                    team2=dict(teamId=b,teamName=f'Team {b}'),group=dict(groupOrderID=rnd),
+                    matchDateTimeUTC='2026-09-08T20:00:00Z',matchResults=[{'no':'scores'}]))
+            roster=[roster[0],roster[-1],*roster[1:-1]]
+        first=r.openligadb(cfg,2026,json.dumps(rows).encode())
+        self.assertEqual(len(first),144)
+        self.assertEqual(first[0]['tags'],['team:1','team:36'])
+        self.assertIn('레알',first[0]['title'])
+        self.assertNotIn('never-publish',str(first))
+        self.assertNotIn('matchResults',str(first))
+        rows[0]['matchDateTimeUTC']='2026-09-09T20:00:00Z'; rows[0]['status']='postponed'
+        moved=r.openligadb(cfg,2026,json.dumps(rows).encode())
+        self.assertEqual(first[0]['id'],moved[0]['id'])
+        self.assertEqual(moved[0]['status'],'postponed')
+        self.assertNotEqual(first[0]['start'],moved[0]['start'])
+        rows[0]['status']='cancelled'
+        self.assertEqual(r.openligadb(cfg,2026,json.dumps(rows).encode())[0]['status'],'cancelled')
+        with self.assertRaises(ValueError):r.openligadb(cfg,2026,json.dumps(rows[:-1]).encode())
+        rows[-1]=rows[0]
+        with self.assertRaises(ValueError):r.openligadb(cfg,2026,json.dumps(rows).encode())
+    def test_generic_selection(self):
+        cfg={**CFG,'kind':'json','minCount':1,'choiceLabels':{'practice':'연습'}}
+        data=[dict(id='race1',title='Practice',start='2026-12-21T12:00:00Z',
+            end='2026-12-21T13:00:00Z',allDay=False,tags=['practice'])]
+        item=r.generic(cfg,'2026',json.dumps(data).encode())[0]
+        self.assertEqual(item['tags'],['practice'])
+        self.assertEqual(item['tagLabels'],{'practice':'연습'})
     def test_advance_and_history(self):
         old=r.football(CFG,2026,fixture(2026))
         merged,good,errors=r.refresh_one(CFG,old,dt.date(2026,12,21),mock(fixture(2027,teams=('A','C'))))

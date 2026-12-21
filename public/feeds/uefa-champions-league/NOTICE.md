@@ -1,0 +1,4 @@
+# UEFA Champions League schedule data
+Data from OpenLigaDB (https://www.openligadb.de/), licensed under the Open Database License 1.0 (https://opendatacommons.org/licenses/odbl/1-0/).
+All SHA-256-named JSON files in this directory are publicly available derivative databases under ODbL 1.0, without access restrictions. Data license: https://www.openligadb.de/en/license. API terms: https://www.openligadb.de/en/terms-of-use.
+Adaptation: match ID, team ID, text names (Korean names added for identification), scheduled date/time, and explicit status only; end time estimated at start + 2 hours. No crests, logos, rankings, match scores, or other image data included. No affiliation or endorsement is implied. Availability and correctness depend on community data. Other datasets in this repository retain their own licenses.
