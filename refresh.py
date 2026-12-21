@@ -45,12 +45,14 @@ def event(uid,title,period,start,end,all_day,zone,tags=(),state='active',details
 def season_key(year):
     return f'{year}-{(year+1)%100:02}'
 def football(cfg,year,body):
-    period=season_key(year); rows=json.loads(body)['matches']; n=cfg['clubs']
+    period=season_key(year); rows=json.loads(body)['matches']; n=cfg.get('clubsBySeason',{}).get(period,cfg['clubs'])
     require(len(rows)==n*(n-1),'incomplete league')
     teams=set(); ids=set(); out=[]
     zone=ZoneInfo(cfg['timezone'])
     for row in rows:
         home,away=tag(row['team1']),tag(row['team2'])
+        aliases=cfg.get('teamAliases',{})
+        home,away=aliases.get(home,home),aliases.get(away,away)
         require(home and away and home!=away,'invalid fixture')
         teams.update([home,away])
         # 0.10.35 current-season UID format stays byte-for-byte identical.
@@ -84,7 +86,7 @@ def generic(cfg,period,body):
     if kind=='ics':
         from icalendar import Calendar
         calendar=Calendar.from_ical(body)
-        require(calendar.name=='VCALENDAR' and not calendar.get('METHOD') or str(calendar.get('METHOD','')).upper()=='PUBLISH','not full calendar')
+        require(calendar.name=='VCALENDAR' and (not calendar.get('METHOD') or str(calendar.get('METHOD','')).upper()=='PUBLISH'),'not full calendar')
         rows=[]
         for item in calendar.walk('VEVENT'):
             require(not any(item.get(k) is not None for k in ('RRULE','RDATE','EXDATE','RECURRENCE-ID','DURATION')),'unsupported recurring/duration event')
